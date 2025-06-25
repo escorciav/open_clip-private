@@ -190,11 +190,42 @@ def convert_mobile_clip_state_dict(model: CustomTextCLIP, state_dict, fastvit = 
     return out_dict
 
 
+@torch.no_grad()
+def convert_synthclip_state_dict(model: CustomTextCLIP, state_dict):
+    "SynthCLIP (maybe also SLIP, SynCLR, StableRep) cktp support"
+    out_dict = {}
+    for k, v in state_dict.items():
+        if k.startswith('visual.blocks.'):
+            k = k.replace('visual.blocks.', 'visual.trunk.blocks.')
+            out_dict[k] = v
+        elif k.startswith('visual.patch_embed.'):
+            k = k.replace('visual.patch_embed.', 'visual.trunk.patch_embed.')
+            out_dict[k] = v
+        elif k.startswith('visual.norm.'):
+            k = k.replace('visual.norm.', 'visual.trunk.norm.')
+            out_dict[k] = v
+        elif k.startswith('visual.cls_token'):
+            k = k.replace('visual.cls_token', 'visual.trunk.cls_token')
+            out_dict[k] = v
+        elif k.startswith('visual.pos_embed'):
+            k = k.replace('visual.pos_embed', 'visual.trunk.pos_embed')
+            out_dict[k] = v
+        elif k.startswith('image_projection'):
+            k = k.replace('image_projection', 'visual.head.proj.weight')
+            out_dict[k] = v.transpose(0, 1)
+        else:
+            out_dict[k] = v
+    return out_dict
+
+
 def convert_state_dict(model: Union[CustomTextCLIP, CLIP], state_dict):
     if 'image_encoder.model.patch_embed.0.rbr_conv.0.conv.weight' in state_dict:
         # Apple MobileCLIP s1 & s2 state_dicts (s0 and b not currently supported)
         state_dict = convert_mobile_clip_state_dict(model, state_dict)
     if 'image_encoder.model.patch_emb.0.block.conv.weight' in state_dict:
         # convert b model
-        state_dict = convert_mobile_clip_state_dict(model, state_dict, fastvit=False)
+        state_dict = convert_mobile_clip_state_dict(model, state_dict,
+        fastvit=False)
+    if 'image_projection' in state_dict:
+        state_dict = convert_synthclip_state_dict(model, state_dict)
     return state_dict
