@@ -1,0 +1,17 @@
+{
+    "quick_gelu": true,
+    "embed_dim": 512,
+    "vision_cfg": {
+        "image_size": 224,
+        "timm_model_name": "vit_base_patch32_224",
+        "timm_pool": "token",
+        "timm_model_pretrained": false
+    },
+    "text_cfg": {
+        "context_length": 77,
+        "vocab_size": 49408,
+        "width": 512,
+        "heads": 8,
+        "layers": 12
+    }
+}
